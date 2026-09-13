@@ -1,0 +1,27 @@
+{
+  "name": "czur-fast-capture-point",
+  "version": "1.0.0",
+  "description": "TypeScript Capture Point Web App for CZUR Document Scanners",
+  "main": "dist/app.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "keywords": [
+    "czur",
+    "scanner",
+    "capture-point",
+    "typescript",
+    "webrtc",
+    "pdf"
+  ],
+  "author": "Anthony Kuzub",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "jspdf": "^2.5.2"
+  }
+}

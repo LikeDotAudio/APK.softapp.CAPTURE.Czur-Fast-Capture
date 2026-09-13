@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CZUR Fast Capture Point — TypeScript Web App</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23141422' stroke='%2300e5ff' stroke-width='5'/><path d='M25 30 L75 30 L75 70 L25 70 Z' fill='none' stroke='%23ff9000' stroke-width='6'/><circle cx='50' cy='50' r='12' fill='%2300e5ff'/></svg>">
+  <style>
+    :root {
+      --ground: #0b0b12;
+      --panel: #141422;
+      --panel-hover: #1a1a2e;
+      --edge: #26263a;
+      --edge-bright: #3a3a58;
+      --ink: #e6e9ef;
+      --ink-dim: #8b93a1;
+      --ink-muted: #565d6d;
+      
+      --accent: #00e5ff;       /* Cyber Cyan */
+      --accent-glow: rgba(0, 229, 255, 0.18);
+      --orange: #ff9000;       /* Signal Orange */
+      --orange-glow: rgba(255, 144, 0, 0.18);
+      --ok: #00ff66;           /* Active Green */
+      --ok-glow: rgba(0, 255, 102, 0.18);
+      --warn: #ffb300;         /* Standby Yellow */
+      --bad: #ff5252;          /* Disabled Red */
+      --purple: #b388ff;       /* Protocol Purple */
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ground);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--edge);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--orange), var(--accent));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #000;
+      font-size: 16px;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title .subtitle {
+      font-size: 10px;
+      color: var(--ink-dim);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, input[type="text"] {
+      background: var(--ground);
+      color: var(--ink);
+      border: 1px solid var(--edge-bright);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-cyan { background: rgba(0, 229, 255, 0.12); color: var(--accent); border: 1px solid rgba(0, 229, 255, 0.3); }
+    .badge-orange { background: rgba(255, 144, 0, 0.12); color: var(--orange); border: 1px solid rgba(255, 144, 0, 0.3); }
+    .badge-green { background: rgba(0, 255, 102, 0.12); color: var(--ok); border: 1px solid rgba(0, 255, 102, 0.3); }
+    .badge-red { background: rgba(255, 82, 82, 0.12); color: var(--bad); border: 1px solid rgba(255, 82, 82, 0.3); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #000;
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: #33ebff;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      background: var(--panel-hover);
+      color: var(--ink);
+      border: 1px solid var(--edge-bright);
+    }
+
+    .btn-secondary:hover {
+      background: var(--edge);
+      color: #fff;
+    }
+
+    .btn-capture {
+      background: linear-gradient(135deg, #ff5252, var(--orange));
+      color: #fff;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 6px;
+      box-shadow: 0 0 14px var(--orange-glow);
+    }
+
+    .btn-capture:hover {
+      background: linear-gradient(135deg, #ff7373, #ffa62b);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .viewport-panel {
+      flex: 1;
+      background: #000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #video-feed {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: filter 0.1s, transform 0.2s;
+    }
+
+    #crop-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    #flash-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease-out;
+      z-index: 50;
+    }
+
+    /* Sidebar Control Panel */
+    .sidebar {
+      width: 320px;
+      background: var(--panel);
+      border-left: 1px solid var(--edge);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .panel-section {
+      background: var(--ground);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 0;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-row label {
+      font-size: 11px;
+      color: var(--ink-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Gallery Session Drawer */
+    .session-drawer {
+      height: 180px;
+      background: var(--panel);
+      border-top: 1px solid var(--edge);
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-title {
+      font-weight: 700;
+      color: var(--orange);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gallery-grid {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      flex: 1;
+      align-items: center;
+    }
+
+    .empty-gallery {
+      color: var(--ink-muted);
+      font-size: 12px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .gallery-card {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      background: var(--ground);
+      border: 1px solid var(--edge-bright);
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gallery-card img {
+      width: 100%;
+      height: 75px;
+      object-fit: cover;
+    }
+
+    .card-info {
+      padding: 4px 6px;
+      background: var(--panel);
+      font-size: 9px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--ink-dim);
+    }
+
+    .card-num {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(0,0,0,0.75);
+      color: var(--accent);
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .btn-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(255, 82, 82, 0.85);
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      font-size: 10px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-del:hover {
+      background: var(--bad);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Bar -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">📷</div>
+      <div class="brand-title">
+        <h1>CZUR Fast Capture Point</h1>
+        <div class="subtitle">TypeScript MediaDevices Scanner Interface</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <select id="select-camera" title="Select Video Device">
+        <option value="">Auto Select Scanner / Webcam</option>
+      </select>
+
+      <select id="select-resolution" title="Stream Resolution">
+        <option value="0">13MP Max (4160 x 3120)</option>
+        <option value="1">4K UHD (3840 x 2160)</option>
+        <option value="2">1080p Full HD (1920 x 1080)</option>
+      </select>
+
+      <span id="status-camera" class="badge badge-orange">OFFLINE</span>
+
+      <button id="btn-start" class="btn"><span>▶</span> Start Stream</button>
+      <button id="btn-stop" class="btn btn-secondary"><span>⏹</span> Stop</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Viewport Panel -->
+    <div class="viewport-panel">
+      <video id="video-feed" autoplay playsinline muted></video>
+      <canvas id="crop-canvas"></canvas>
+      <div id="flash-overlay"></div>
+    </div>
+
+    <!-- Sidebar Controls -->
+    <div class="sidebar">
+      <button id="btn-capture" class="btn btn-capture">
+        <span>📸</span> CAPTURE PAGE <small style="font-weight:normal; opacity:0.8;">[Space Bar]</small>
+      </button>
+
+      <!-- Image Processing Section -->
+      <div class="panel-section">
+        <div class="section-title"><span>🎛️</span> Image Controls</div>
+        
+        <div class="control-row">
+          <label>Brightness</label>
+          <input type="range" id="slider-brightness" min="50" max="180" value="100">
+        </div>
+
+        <div class="control-row">
+          <label>Contrast</label>
+          <input type="range" id="slider-contrast" min="50" max="200" value="100">
+        </div>
+
+        <div class="control-row" style="flex-direction: row; align-items: center; justify-content: space-between;">
+          <label style="margin:0;">Grayscale Mode</label>
+          <input type="checkbox" id="chk-grayscale">
+        </div>
+      </div>
+
+      <!-- Alignment & Framing Section -->
+      <div class="panel-section">
+        <div class="section-title"><span>📐</span> Framing & Rotation</div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-rotate" class="btn btn-secondary" style="flex:1;">🔄 Rotate 90°</button>
+          <button id="btn-reset-crop" class="btn btn-secondary" style="flex:1;">✂️ Reset Crop</button>
+        </div>
+      </div>
+
+      <!-- Quick Info -->
+      <div class="panel-section" style="font-size:11px; color:var(--ink-dim);">
+        <div style="font-weight:700; color:var(--accent); margin-bottom:4px;">💡 Keyboard Shortcuts</div>
+        <div>Press <strong style="color:var(--orange);">Space Bar</strong> for instant capture while scanning books.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Gallery Drawer -->
+  <div class="session-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <span>📚</span> Session Scans (<span id="lbl-scan-count">0 Scans</span>)
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="btn-clear-session" class="btn btn-secondary" style="padding: 4px 10px; font-size:11px;">🗑️ Clear Session</button>
+        <button id="btn-pdf-small" class="btn btn-secondary" style="padding: 4px 12px; font-size:11px;">📄 PDF (<10MB)</button>
+        <button id="btn-pdf-full" class="btn" style="padding: 4px 14px; font-size:11px;">📄 ASSEMBLE PDF</button>
+      </div>
+    </div>
+
+    <div id="gallery-container" class="gallery-grid">
+      <div class="empty-gallery">No captured pages in current session yet.<br>Press <strong>Space Bar</strong> or click <strong>CAPTURE PAGE</strong>.</div>
+    </div>
+  </div>
+
+  <!-- Load TypeScript Compiled Module -->
+  <script type="module" src="./dist/app.js"></script>
+
+</body>
+</html>
