@@ -71,7 +71,7 @@ Then open `index.html` through the portal or any static server. There are no tes
 2. **Crop is resolution-independent.** Both crop managers store normalised 0–1 coordinates and only turn them into pixels at capture time, so the preview size never changes what is saved (`src/crop.py`, `src/crop.ts`).
 3. **Ask for the best, accept what you get.** The camera asks for 4160×3120 MJPEG, and the web version retries with plain `{video: true}` when the exact constraints fail (`src/camera.py`, `src/camera.ts`).
 4. **Files are the session.** On the desktop, the day's folder *is* the session: PDF assembly reads whatever `.jpg` files are there, so pages added or removed by hand are honoured (`src/pdf.py`, `src/saving.py`).
-5. **Keep going on errors.** A failed PDF build is a message box, not a crash; the small-PDF loop stops shrinking at scale 0.2 / quality 30 instead of looping; a failed jsPDF load degrades to per-page downloads (`src/pdf.py`, `src/pdf.ts`).
+5. **Keep going on errors.** A failed PDF build is a message box, not a crash; an unreadable JPEG is skipped from the small PDF; a failed jsPDF load degrades to per-page downloads (`src/pdf.py`, `src/pdf.ts`).
 
 Against the soft-app doctrine (`APK:Documentation/🏛Philosophy/Soft Apps/`): the app never touches the bus (Law 2), although `display.json` declares a topic.
 
