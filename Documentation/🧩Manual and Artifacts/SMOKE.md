@@ -13,4 +13,4 @@ Is `CAPTURE.Czur-Fast-Capture` deployed? Written by `.apk.scripts/smoke.py` from
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THIN/Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture`
 
-<!-- smoke:sig 148606e8260c since 2026-10-30 12:51 EDT -->
+<!-- smoke:sig f5dd18853622 since 2026-10-30 12:51 EDT -->
