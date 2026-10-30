@@ -14,7 +14,7 @@ A page-at-a-time capture tool for the **CZUR Shine 1300A3 Pro** and other CZUR (
 * **Web Portal Entry**: `APK:Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture/index.html`
 * **Remote Repository**: https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Capture
 
-`display.json` declares topic `APK.audio/CapturePoint/CzurFastCapture`; neither front end connects to the bus or publishes on it.
+Neither front end connects to the bus, so `display.json` declares no topic.
 
 ## Features
 
@@ -25,14 +25,15 @@ A page-at-a-time capture tool for the **CZUR Shine 1300A3 Pro** and other CZUR (
 - **Rotate 90°** — applied to preview and capture.
 - **Capture:** **Space** or the CAPTURE button writes `scan_<HHMMSS>.jpg` at JPEG quality 95 (`src/saving.py`).
 - **Sessions:** one folder per day under the base directory; **Set Base Directory** changes it, **Open Session Folder** runs `xdg-open`.
-- **PDF assembly** (`src/pdf.py`): **ASSEMBLE PDF** joins every `.jpg` in the session folder losslessly with `img2pdf`; **ASSEMBLE SMALL PDF (<10MB)** re-encodes each page (quality down from 70, then scale ×0.7) to fit a 9.5 MB total budget. The PDF is written into the session folder and opened.
+- **PDF assembly** (`src/pdf.py`): **ASSEMBLE PDF** joins every `.jpg` in the session folder losslessly with `img2pdf`; **ASSEMBLE SMALL PDF (<10MB)** re-encodes each page to fit a 9.5 MB total budget: JPEG quality 70 → 40 in steps of 10, then the page is scaled ×0.7 and quality restarts at 60, down to a floor of 0.2× — a page that still does not fit is kept at the floor rather than shrunk further (`_fit_page`). The PDF is written into the session folder and opened.
 
 ### Web capture point (`src/*.ts`, compiled to `dist/`)
 - Camera picker and resolution presets (13 MP, 4K, 1080p, 720p); falls back to any video if the asked-for constraints fail (`src/camera.ts`).
 - Draggable crop box on a canvas over the live video (`src/crop.ts`).
 - Brightness, contrast and grayscale as CSS filters on preview and capture (`src/controls.ts`).
 - **Space** (when focus is on the page body) or CAPTURE PAGE adds a PNG to the in-memory session gallery; pages can be deleted or the session cleared (`src/session.ts`).
-- Full / compressed PDF via jsPDF loaded from cdnjs; if that load fails each page is downloaded as an image instead (`src/pdf.ts`).
+- **Rotate 90°** turns the preview, and the saved page is rotated to match; the crop box drawn over the rotated preview is mapped back to the source frame first (`sourceCrop` in `src/app.ts`).
+- Full / compressed PDF via jsPDF 2.5.1's UMD build, loaded from cdnjs with a `<script>` tag and read off `window.jspdf`; if that load fails each page is downloaded as an image instead (`src/pdf.ts`).
 
 ## Prerequisites (desktop)
 
@@ -49,7 +50,7 @@ python3 main.py          # desktop app (launch.sh does the same from any cwd)
 npm install && npm run build   # tsc: src/*.ts → dist/ (dist/ is committed)
 ```
 
-Then open `index.html` through the portal or any static server. There are no tests; `tsc -p .` compiling cleanly and producing the committed `dist/` is the check.
+Then open `index.html` through the portal or any static server. `python3 tests/test_pdf.py` checks the small-PDF sizing; for the web side, `tsc -p .` compiling cleanly and producing the committed `dist/` is the check.
 
 ## Workflow for book scanning (desktop)
 
@@ -73,7 +74,7 @@ Then open `index.html` through the portal or any static server. There are no tes
 4. **Files are the session.** On the desktop, the day's folder *is* the session: PDF assembly reads whatever `.jpg` files are there, so pages added or removed by hand are honoured (`src/pdf.py`, `src/saving.py`).
 5. **Keep going on errors.** A failed PDF build is a message box, not a crash; an unreadable JPEG is skipped from the small PDF; a failed jsPDF load degrades to per-page downloads (`src/pdf.py`, `src/pdf.ts`).
 
-Against the soft-app doctrine (`APK:Documentation/🏛Philosophy/Soft Apps/`): the app never touches the bus (Law 2), although `display.json` declares a topic.
+Against the soft-app doctrine (`APK:Documentation/🏛Philosophy/Soft Apps/`): the app never touches the bus (Law 2), and `display.json` no longer claims a topic it does not use.
 
 ## Documentation
 Plans live in `APK:Documentation/🛣Roadmap/roadmap.htm`.

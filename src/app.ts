@@ -7,7 +7,7 @@ import { CropManager } from "./crop.js";
 import { ControlPanel } from "./controls.js";
 import { SessionManager } from "./session.js";
 import { PdfAssembler } from "./pdf.js";
-import { PRESET_RESOLUTIONS, ResolutionOption } from "./types.js";
+import { CropBox, PRESET_RESOLUTIONS, ResolutionOption } from "./types.js";
 
 export class CzurFastCaptureApp {
   private videoElement!: HTMLVideoElement;
@@ -195,31 +195,37 @@ export class CzurFastCaptureApp {
     const videoH = this.videoElement.videoHeight;
     if (videoW <= 0 || videoH <= 0) return;
 
-    // Create offscreen canvas for resolution capture & crop
-    const offCanvas = document.createElement("canvas");
-    const offCtx = offCanvas.getContext("2d");
-    if (!offCtx) return;
-
-    const cropBox = this.crop.getCrop();
+    const rot = this.controls.getRotation();
+    // The crop box is drawn over the rotated preview; turn it back into source-frame terms.
+    const cropBox = sourceCrop(this.crop.getCrop(), rot);
     const cropX = cropBox.x * videoW;
     const cropY = cropBox.y * videoH;
     const cropW = cropBox.width * videoW;
     const cropH = cropBox.height * videoH;
+    if (cropW < 1 || cropH < 1) return;
 
-    offCanvas.width = cropW;
-    offCanvas.height = cropH;
+    // The saved pixels carry the rotation the preview shows: 90/270 swap the page's sides.
+    const quarter = rot === 90 || rot === 270;
+    const outW = Math.round(quarter ? cropH : cropW);
+    const outH = Math.round(quarter ? cropW : cropH);
 
-    // Apply filters to offscreen canvas context
+    const offCanvas = document.createElement("canvas");
+    const offCtx = offCanvas.getContext("2d");
+    if (!offCtx) return;
+    offCanvas.width = outW;
+    offCanvas.height = outH;
+
     offCtx.filter = this.controls.buildCssFilterString();
+    offCtx.translate(outW / 2, outH / 2);
+    offCtx.rotate((rot * Math.PI) / 180);
     offCtx.drawImage(
       this.videoElement,
       cropX, cropY, cropW, cropH,
-      0, 0, cropW, cropH
+      -cropW / 2, -cropH / 2, cropW, cropH
     );
 
     const dataUrl = offCanvas.toDataURL("image/png", 0.95);
-    const rot = this.controls.getRotation();
-    this.session.addItem(dataUrl, Math.round(cropW), Math.round(cropH), rot);
+    this.session.addItem(dataUrl, outW, outH, rot);
 
     // Visual Flash Feedback
     this.flashFeedback();
@@ -289,6 +295,20 @@ export class CzurFastCaptureApp {
       }
     }
     requestAnimationFrame(() => this.renderLoop());
+  }
+}
+
+/**
+ * The crop box as drawn over the preview (rotated clockwise by `rot` degrees), mapped back to
+ * the unrotated video frame. All boxes are normalised 0..1.
+ */
+export function sourceCrop(box: CropBox, rot: number): CropBox {
+  const { x, y, width: w, height: h } = box;
+  switch (rot) {
+    case 90: return { x: y, y: 1 - x - w, width: h, height: w };
+    case 180: return { x: 1 - x - w, y: 1 - y - h, width: w, height: h };
+    case 270: return { x: 1 - y - h, y: x, width: h, height: w };
+    default: return { ...box };
   }
 }
 

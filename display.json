@@ -8,6 +8,5 @@
   "class": "capture_point",
   "app": "APK:Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture/index.html",
   "description": "Capture Point softapp for CZUR Shine 1300A3 Pro with 13MP MJPEG stream capture, interactive crop UI, dynamic image controls, spacebar trigger & one-click PDF assembly.",
-  "topic": "APK.audio/CapturePoint/CzurFastCapture",
   "autostart": false
 }

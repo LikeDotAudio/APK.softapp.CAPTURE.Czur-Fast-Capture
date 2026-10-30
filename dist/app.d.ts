@@ -1,6 +1,7 @@
 /**
  * CZUR Fast Capture Point — Main TypeScript Application Class
  */
+import { CropBox } from "./types.js";
 export declare class CzurFastCaptureApp {
     private videoElement;
     private overlayCanvas;
@@ -23,3 +24,8 @@ export declare class CzurFastCaptureApp {
     private updateGalleryUI;
     private renderLoop;
 }
+/**
+ * The crop box as drawn over the preview (rotated clockwise by `rot` degrees), mapped back to
+ * the unrotated video frame. All boxes are normalised 0..1.
+ */
+export declare function sourceCrop(box: CropBox, rot: number): CropBox;

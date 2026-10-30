@@ -4,6 +4,29 @@
 
 import { SessionItem } from "./types.js";
 
+/** jsPDF ships a UMD build: as a classic script it sets `window.jspdf`; imported as an ES
+ * module it exports nothing. So it is loaded with a <script> tag, once, and read off window. */
+const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+let jsPdfLoad: Promise<any> | null = null;
+
+function loadJsPdf(): Promise<any> {
+  if (!jsPdfLoad) {
+    jsPdfLoad = new Promise((resolve, reject) => {
+      const ready = () => (window as any).jspdf?.jsPDF;
+      if (ready()) return resolve(ready());
+      const tag = document.createElement("script");
+      tag.src = JSPDF_URL;
+      tag.onload = () => (ready() ? resolve(ready()) : reject(new Error("jsPDF loaded without window.jspdf")));
+      tag.onerror = () => reject(new Error(`could not load ${JSPDF_URL}`));
+      document.head.appendChild(tag);
+    }).catch((err) => {
+      jsPdfLoad = null; // let the next click try again
+      throw err;
+    });
+  }
+  return jsPdfLoad;
+}
+
 export class PdfAssembler {
   /**
    * Assembles session items into a PDF document and triggers download.
@@ -15,8 +38,7 @@ export class PdfAssembler {
     }
 
     try {
-      // Dynamic import of jsPDF or fallback canvas-to-PDF rendering
-      const { jsPDF } = await import("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" as any);
+      const jsPDF = await loadJsPdf();
       
       let pdf: any = null;
 
@@ -45,7 +67,7 @@ export class PdfAssembler {
       const filename = `CZUR_Scan_${new Date().toISOString().slice(0, 10)}_${compress ? "compressed" : "full"}.pdf`;
       pdf.save(filename);
     } catch (err) {
-      console.warn("jsPDF CDN import failed, using Canvas PDF Fallback generator...", err);
+      console.warn("jsPDF unavailable, downloading each page as an image instead", err);
       this.generateCanvasPdfFallback(items, compress);
     }
   }
