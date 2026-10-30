@@ -1,55 +1,79 @@
 # CZUR Fast Capture
 
-A lightweight, high-performance Linux application designed specifically for the **CZUR Shine 1300A3 Pro** and other CZUR document scanners. This tool bridges the gap between CZUR hardware and Linux by handling high-resolution MJPEG streams and providing interactive alignment tools.
+A page-at-a-time capture tool for the **CZUR Shine 1300A3 Pro** and other CZUR (UVC) document scanners, with two front ends that do the same job:
+
+| Front end | Entry | Runs on | Saves to |
+|---|---|---|---|
+| **Desktop (Tkinter + OpenCV)** | `main.py` (or `./launch.sh`) | Linux, V4L2 device 0 | JPEGs in `~/Pictures/czur/<YYYY-MM-DD>/` |
+| **Web capture point (TypeScript)** | `index.html` → `dist/app.js` | Any browser with `getUserMedia` | In memory; PDF or images are downloaded by the browser |
+
+## 🧩 Architectural Role
+* **Family**: CAPTURE
+* **Category**: Capture Point — hardware scanner (`display.json`: group `Capture Point`, subGroup `Hardware Scanner`)
+* **Pipeline Stage**: capture (first step: paper → image files / PDF)
+* **Web Portal Entry**: `APK:Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture/index.html`
+* **Remote Repository**: https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Capture
+
+`display.json` declares topic `APK.audio/CapturePoint/CzurFastCapture`; neither front end connects to the bus or publishes on it.
 
 ## Features
 
-- **13MP High-Resolution Capture:** Specifically tuned to request the `4160x3120` stream from CZUR hardware.
-- **Interactive Crop UI:** Drag-and-drop handles allow you to define the capture area in real-time.
-- **Dynamic Controls:** On-the-fly adjustment of Brightness, Contrast, Sharpness, and Focus (Manual or Auto).
-- **Session-Based Management:** Automatically groups scans into folders named by date (e.g., `~/Pictures/czur/2026-04-26/`).
-- **One-Click PDF Assembly:**
-  - **Full Quality:** Lossless assembly of all session images.
-  - **Small PDF (<10MB):** Smart compression that automatically resizes and re-encodes images to stay under a 10MB limit (ideal for emails).
-- **Keyboard Shortcut:** Press **Space Bar** for instant capture.
-- **Live Preview:** Real-time feedback with rotation support.
+### Desktop (`main.py`, `src/*.py`)
+- **13 MP request:** opens `/dev/video0` through V4L2 with MJPEG and asks for `4160×3120` (`src/camera.py`).
+- **Interactive crop:** four draggable corner handles over the preview; the crop is held in normalised 0–1 coordinates and applied to the full-resolution frame (`src/crop.py`).
+- **Camera controls:** Brightness, Contrast, Sharpness (1–64, defaults 36/36/28), Auto Focus or Manual Focus (0–127, default 44), sent to the device as V4L2 properties on every change (`src/control.py`).
+- **Rotate 90°** — applied to preview and capture.
+- **Capture:** **Space** or the CAPTURE button writes `scan_<HHMMSS>.jpg` at JPEG quality 95 (`src/saving.py`).
+- **Sessions:** one folder per day under the base directory; **Set Base Directory** changes it, **Open Session Folder** runs `xdg-open`.
+- **PDF assembly** (`src/pdf.py`): **ASSEMBLE PDF** joins every `.jpg` in the session folder losslessly with `img2pdf`; **ASSEMBLE SMALL PDF (<10MB)** re-encodes each page (quality down from 70, then scale ×0.7) to fit a 9.5 MB total budget. The PDF is written into the session folder and opened.
 
-## Prerequisites
+### Web capture point (`src/*.ts`, compiled to `dist/`)
+- Camera picker and resolution presets (13 MP, 4K, 1080p, 720p); falls back to any video if the asked-for constraints fail (`src/camera.ts`).
+- Draggable crop box on a canvas over the live video (`src/crop.ts`).
+- Brightness, contrast and grayscale as CSS filters on preview and capture (`src/controls.ts`).
+- **Space** (when focus is on the page body) or CAPTURE PAGE adds a PNG to the in-memory session gallery; pages can be deleted or the session cleared (`src/session.ts`).
+- Full / compressed PDF via jsPDF loaded from cdnjs; if that load fails each page is downloaded as an image instead (`src/pdf.ts`).
 
-The application uses the system Python 3 environment. Install the necessary dependencies via `apt`:
+## Prerequisites (desktop)
 
 ```bash
-sudo apt update
 sudo apt install python3-opencv python3-pil python3-pil.imagetk python3-img2pdf v4l-utils
 ```
 
-## Installation & Usage
+Your user must be in the `video` group: `sudo usermod -aG video $USER` (log out and back in).
 
-### 1. The GUI Application
-Navigate to the project folder and run the main script:
+## Build, run, check
+
 ```bash
-python3 main.py
+python3 main.py          # desktop app (launch.sh does the same from any cwd)
+npm install && npm run build   # tsc: src/*.ts → dist/ (dist/ is committed)
 ```
 
-### 2. The Command Line Script (Alternative)
-For ultra-fast, non-GUI captures, a shell script is provided in your home directory:
-```bash
-./czur_scan.sh
-```
+Then open `index.html` through the portal or any static server. There are no tests; `tsc -p .` compiling cleanly and producing the committed `dist/` is the check.
 
-## Workflow for Book Scanning
+## Workflow for book scanning (desktop)
 
-1. **Alignment:** Place your book under the scanner and adjust the **Interactive Crop Lines** in the GUI to frame the page.
-2. **Settings:** Adjust the **Brightness** and **Sharpness** sliders until the text is crisp and the background is clear.
-3. **Scan:** Press the **Space Bar** to capture the page. Flip the page and repeat.
-4. **Assemble:** Once the chapter or book is finished, click **ASSEMBLE PDF** (or **ASSEMBLE SMALL PDF** if you need to email it).
-5. **Post-Processing (Optional):** For advanced professional features like laser-guided curve flattening, use **ScanTailor Advanced** (installed via Flatpak) on the images saved in your session folder.
+1. Place the book and drag the crop corners to frame the page.
+2. Adjust Brightness / Sharpness until text is crisp.
+3. Press **Space** per page.
+4. **ASSEMBLE PDF**, or **ASSEMBLE SMALL PDF** for email.
+5. Optional: curve flattening in ScanTailor Advanced on the session folder's JPEGs.
 
 ## Troubleshooting
 
-- **Black Image?** The app automatically attempts to reset hardware brightness on startup. If the image is still black, ensure the physical LEDs on the scanner arm are turned on.
-- **Device Busy?** Ensure no other camera applications (Guvcview, Cheese, Zoom, or Web Browser) are using the scanner.
-- **Permissions:** Ensure your user is part of the `video` group: `sudo usermod -aG video $USER` (requires logout/login).
+- **"Could not open CZUR Scanner"** — the desktop app always opens device index 0; unplug other cameras or check `v4l2-ctl --list-devices`.
+- **Black image** — make sure the scanner arm's LEDs are on, then nudge the Brightness slider (settings are re-sent on every change).
+- **Device busy** — close other camera users (Guvcview, Cheese, a browser tab running the web front end).
 
----
-*Created for the CZUR Linux Community.*
+## Philosophy
+
+1. **Same job, two doors, no shared runtime.** The desktop app (Python) and the browser capture point (TypeScript) are parallel implementations of capture → crop → session → PDF with the same module split (`src/camera.*`, `src/crop.*`, `src/pdf.*`, `src/control.py`/`controls.ts`).
+2. **Crop is resolution-independent.** Both crop managers store normalised 0–1 coordinates and only turn them into pixels at capture time, so the preview size never changes what is saved (`src/crop.py`, `src/crop.ts`).
+3. **Ask for the best, accept what you get.** The camera asks for 4160×3120 MJPEG, and the web version retries with plain `{video: true}` when the exact constraints fail (`src/camera.py`, `src/camera.ts`).
+4. **Files are the session.** On the desktop, the day's folder *is* the session: PDF assembly reads whatever `.jpg` files are there, so pages added or removed by hand are honoured (`src/pdf.py`, `src/saving.py`).
+5. **Keep going on errors.** A failed PDF build is a message box, not a crash; the small-PDF loop stops shrinking at scale 0.2 / quality 30 instead of looping; a failed jsPDF load degrades to per-page downloads (`src/pdf.py`, `src/pdf.ts`).
+
+Against the soft-app doctrine (`APK:Documentation/🏛Philosophy/Soft Apps/`): the app never touches the bus (Law 2), although `display.json` declares a topic.
+
+## Documentation
+Plans live in `APK:Documentation/🛣Roadmap/roadmap.htm`.
