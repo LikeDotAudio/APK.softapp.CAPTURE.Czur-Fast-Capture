@@ -79,6 +79,9 @@ Against the soft-app doctrine (`APK:Documentation/🏛Philosophy/Soft Apps/`): t
 ## Documentation
 Plans live in `APK:Documentation/🛣Roadmap/roadmap.htm`.
 
+## 📚 Documentation
+The wiki — principles, architecture, delivery — starts at [Documentation/README.md](Documentation/README.md).
+
 <!-- wiki:smoke -->
 **Smoke test** — ✅ PASS 2/2 since 2026-10-30 12:51 EDT — [results](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)
 <!-- /wiki:smoke -->
