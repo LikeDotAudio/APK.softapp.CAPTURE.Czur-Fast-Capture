@@ -133,12 +133,11 @@ export class CzurFastCaptureApp {
         if (statusLbl) {
             if (success) {
                 const res = this.camera.getResolution();
-                statusLbl.textContent = `ONLINE (${res.width}x${res.height})`;
-                statusLbl.className = "badge badge-green";
+                setLiveness(statusLbl, "online", ` (${res.width}x${res.height})`);
             }
             else {
-                statusLbl.textContent = "DISCONNECTED";
-                statusLbl.className = "badge badge-red";
+                // "unavailable" (state.json: dead) -- the stream could not be opened.
+                setLiveness(statusLbl, "unavailable");
             }
         }
     }
@@ -146,8 +145,7 @@ export class CzurFastCaptureApp {
         this.camera.stopStream();
         const statusLbl = document.getElementById("status-camera");
         if (statusLbl) {
-            statusLbl.textContent = "OFFLINE";
-            statusLbl.className = "badge badge-orange";
+            setLiveness(statusLbl, "offline");
         }
     }
     updateVideoFilters() {
@@ -248,6 +246,12 @@ export class CzurFastCaptureApp {
         }
         requestAnimationFrame(() => this.renderLoop());
     }
+}
+/** A liveness badge: a contracts/tokens/state.json word, toned by apk-tokens.css. */
+function setLiveness(el, word, detail = "") {
+    el.className = "badge";
+    el.dataset.apkState = word;
+    el.textContent = word.toUpperCase() + detail;
 }
 // Instantiate App when DOM Ready
 window.addEventListener("DOMContentLoaded", () => {

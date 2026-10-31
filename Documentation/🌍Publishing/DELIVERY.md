@@ -17,7 +17,7 @@ Repository: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Captu
 
 ## Releases
 `package.json` `version` is bumped per release, with one line here.
-- **1.1.0** (2026-10-30) — desktop: camera device/mode from `config.ini`, frame geometry in `src/frames.py`, UI-free `assemble()`; web: `src/geometry.ts`; shared crop fixture; `npm test`; `package-lock.json`.
+- **1.1.0** (2026-10-30) — accent and liveness badges from the contract tokens; desktop: camera device/mode from `config.ini`, frame geometry in `src/frames.py`, UI-free `assemble()`; web: `src/geometry.ts`; shared crop fixture; `npm test`; `package-lock.json`.
 - **1.0.0** — first version.
 
 ## Delivered from the 2026-10-30 audit
@@ -27,3 +27,4 @@ Repository: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Captu
 - **OpenCV stays behind the adapters** — rotate / RGB / fit-to-canvas / crop moved from `main.py` into `src/frames.py`; `main.py` imports no `cv2`. Verified: `grep cv2 main.py` → nothing; `py_compile`; `tests/test_frames.py`.
 - **Capture device and mode are config tunables** — `config.ini` `[Camera] DEVICE` (a `/dev/v4l/by-id/…<serial>…` path or an index), `DEVICE_MATCH` (default `CZUR`), `WIDTH`, `HEIGHT`, `FOURCC`; `resolve_device()` prints its choice and why. Verified: `tests/test_camera.py`. (Not tried against the scanner itself in this session.)
 - **Lockfile and versioning** — `package-lock.json` committed (typescript pinned `5.9.3`, the version the committed `dist/` was verified against), `package.json` 1.1.0, release lines in "Releases" above; `node_modules/` gitignored.
+- **WS-07 accent and liveness tones from the tokens** (SDK/contracts audit) — `index.html` links `/APK:OS/vendor/apk-contracts/apk-tokens.css`; `--accent`/`--accent-glow` are `var(--apk-accent)`/`var(--apk-accent-tint)` (the cyan `#00e5ff` is gone from the page's tokens), and the camera badge draws a state.json word with its tone (`data-apk-state`, `setLiveness()` in `src/app.ts`): `online`, `offline` (was orange, now dead as the token says), and `unavailable` in place of the non-token `DISCONNECTED`. Verified: `npm test` (dist rebuilt and matching), `python3 .apk.scripts/check_state_words.py` (no finding in this repo; the 3 it prints are other repos'). The favicon data-URI still draws the old cyan — cosmetic, left.
