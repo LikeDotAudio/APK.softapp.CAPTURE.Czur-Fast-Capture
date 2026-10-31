@@ -1,6 +1,5 @@
 import os
 import cv2
-import subprocess
 from datetime import datetime
 
 class StorageManager:
@@ -27,5 +26,3 @@ class StorageManager:
         cv2.imwrite(filename, img, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         return filename
 
-    def open_session_folder(self):
-        subprocess.run(["xdg-open", self.session_dir])

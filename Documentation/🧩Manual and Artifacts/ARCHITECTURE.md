@@ -8,17 +8,20 @@
 ## Desktop internals (`main.py`, `src/*.py`)
 | File | Role |
 |---|---|
-| `main.py` | `CzurFastCapture` Tk window: preview loop (`update_loop`), `capture`, `rotate`, base-directory and PDF buttons. |
-| `src/camera.py` | `/dev/video0` via V4L2, MJPEG, 4160×3120; `apply_settings` sends V4L2 properties. |
-| `src/crop.py` | Normalised crop with four draggable handles; `apply(img)`. |
+| `main.py` | `CzurFastCapture` Tk window: preview loop (`update_loop`), `capture`, `rotate`, base-directory and PDF buttons. The only file with dialogs (`messagebox`) and desktop calls (`xdg-open`); it handles no pixels itself. |
+| `src/frames.py` | Every frame operation: `rotate`, `to_rgb`, `fit` (to the canvas, with offsets), `crop` (normalised, edges rounded), `capture` (rotate then crop), `source_crop` (port of `geometry.ts`). |
+| `src/camera.py` | V4L2 capture; device and mode from `config.ini` `[Camera]` (`resolve_device`: configured by-id path or index, else a by-id name match, else index 0 with a warning); `apply_settings` sends V4L2 properties. |
+| `config.ini` | `[Camera] DEVICE`, `DEVICE_MATCH`, `WIDTH`, `HEIGHT`, `FOURCC`. |
+| `src/crop.py` | Normalised crop with four draggable handles; `apply(img)` → `frames.crop`. |
 | `src/control.py` | Sliders for brightness, contrast, sharpness, focus / autofocus. |
 | `src/saving.py` | Day folder session; `scan_<HHMMSS>.jpg` at quality 95. |
-| `src/pdf.py` | `assemble(session_dir, small)`; `_prepare_small_data` / `_fit_page` fit a 9.5 MB budget (quality 70→40, then ×0.7 scale with quality 60, floor 0.2×). |
+| `src/pdf.py` | `assemble(session_dir, small)` → `(pdf_path, size)` or raises `NoImagesError`; no UI; `_prepare_small_data` / `_fit_page` fit a 9.5 MB budget (quality 70→40, then ×0.7 scale with quality 60, floor 0.2×). |
 
 ## Browser internals (`src/*.ts` → committed `dist/`)
 | File | Role |
 |---|---|
 | `src/app.ts` | `CzurFastCaptureApp`: UI wiring, `captureFrame` (crop via `sourceCrop`, rotate, PNG into the session), gallery. |
+| `src/geometry.ts` | DOM-free crop/rotation: `sourceCrop`, `outputSize`. Same rule as `src/frames.py`. |
 | `src/camera.ts` | `getUserMedia` with preset resolutions, fallback to `{video: true}`. |
 | `src/crop.ts` | Canvas overlay crop box (mouse and touch). |
 | `src/controls.ts` | Brightness, contrast, grayscale as CSS filters; rotation 0/90/180/270. |
@@ -27,4 +30,7 @@
 | `index.html` | Page and styles; `<script type="module" src="./dist/app.js">`. |
 
 ## Tests
-`python3 tests/test_pdf.py` — small-PDF sizing. The web side's check is `tsc -p .` compiling to the committed `dist/`.
+`npm test` → `tests/check.sh`: `python3 -m unittest discover -s tests -p 'test_*.py'` (`test_pdf.py` sizing and UI-free `assemble`, `test_frames.py` against `tests/fixtures/crop_rotation.json` pixel for pixel, `test_camera.py` device choice), a fresh `tsc` into a temp folder diffed against the committed `dist/`, and `node --test tests/*.test.mjs` (the TS side of the same fixture).
+
+### The shared crop/rotation fixture
+`tests/fixtures/crop_rotation.json`: a 400×300 frame, three crop boxes × four rotations; for each the source region in the unrotated frame and the saved page size. The browser maps the box back to the source frame and draws it rotated; the desktop rotates the frame and crops — the Python test checks that the two give the same pixels.

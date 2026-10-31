@@ -7,6 +7,7 @@ import { ControlPanel } from "./controls.js";
 import { SessionManager } from "./session.js";
 import { PdfAssembler } from "./pdf.js";
 import { PRESET_RESOLUTIONS } from "./types.js";
+import { outputSize, sourceCrop } from "./geometry.js";
 export class CzurFastCaptureApp {
     videoElement;
     overlayCanvas;
@@ -174,9 +175,7 @@ export class CzurFastCaptureApp {
         if (cropW < 1 || cropH < 1)
             return;
         // The saved pixels carry the rotation the preview shows: 90/270 swap the page's sides.
-        const quarter = rot === 90 || rot === 270;
-        const outW = Math.round(quarter ? cropH : cropW);
-        const outH = Math.round(quarter ? cropW : cropH);
+        const { width: outW, height: outH } = outputSize(this.crop.getCrop(), rot, videoW, videoH);
         const offCanvas = document.createElement("canvas");
         const offCtx = offCanvas.getContext("2d");
         if (!offCtx)
@@ -248,19 +247,6 @@ export class CzurFastCaptureApp {
             }
         }
         requestAnimationFrame(() => this.renderLoop());
-    }
-}
-/**
- * The crop box as drawn over the preview (rotated clockwise by `rot` degrees), mapped back to
- * the unrotated video frame. All boxes are normalised 0..1.
- */
-export function sourceCrop(box, rot) {
-    const { x, y, width: w, height: h } = box;
-    switch (rot) {
-        case 90: return { x: y, y: 1 - x - w, width: h, height: w };
-        case 180: return { x: 1 - x - w, y: 1 - y - h, width: w, height: h };
-        case 270: return { x: 1 - y - h, y: x, width: h, height: w };
-        default: return { ...box };
     }
 }
 // Instantiate App when DOM Ready

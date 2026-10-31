@@ -19,12 +19,12 @@ Neither front end connects to the bus, so `display.json` declares no topic.
 ## Features
 
 ### Desktop (`main.py`, `src/*.py`)
-- **13 MP request:** opens `/dev/video0` through V4L2 with MJPEG and asks for `4160×3120` (`src/camera.py`).
+- **13 MP request:** opens the scanner through V4L2 with MJPEG and asks for `4160×3120` (`src/camera.py`). Which device and which mode are `config.ini` `[Camera]` tunables: `DEVICE` (a stable `/dev/v4l/by-id/…<serial>…-video-index0` path, or an index), else the first by-id capture node whose name contains `DEVICE_MATCH` (`CZUR`), else index 0 with a printed warning; `WIDTH`/`HEIGHT`/`FOURCC`.
 - **Interactive crop:** four draggable corner handles over the preview; the crop is held in normalised 0–1 coordinates and applied to the full-resolution frame (`src/crop.py`).
 - **Camera controls:** Brightness, Contrast, Sharpness (1–64, defaults 36/36/28), Auto Focus or Manual Focus (0–127, default 44), sent to the device as V4L2 properties on every change (`src/control.py`).
 - **Rotate 90°** — applied to preview and capture.
 - **Capture:** **Space** or the CAPTURE button writes `scan_<HHMMSS>.jpg` at JPEG quality 95 (`src/saving.py`).
-- **Sessions:** one folder per day under the base directory; **Set Base Directory** changes it, **Open Session Folder** runs `xdg-open`.
+- **Sessions:** one folder per day under the base directory; **Set Base Directory** changes it, **Open Session Folder** runs `xdg-open` (from `main.py`; `src/` holds no desktop or dialog calls).
 - **PDF assembly** (`src/pdf.py`): **ASSEMBLE PDF** joins every `.jpg` in the session folder losslessly with `img2pdf`; **ASSEMBLE SMALL PDF (<10MB)** re-encodes each page to fit a 9.5 MB total budget: JPEG quality 70 → 40 in steps of 10, then the page is scaled ×0.7 and quality restarts at 60, down to a floor of 0.2× — a page that still does not fit is kept at the floor rather than shrunk further (`_fit_page`). The PDF is written into the session folder and opened.
 
 ### Web capture point (`src/*.ts`, compiled to `dist/`)
@@ -32,7 +32,7 @@ Neither front end connects to the bus, so `display.json` declares no topic.
 - Draggable crop box on a canvas over the live video (`src/crop.ts`).
 - Brightness, contrast and grayscale as CSS filters on preview and capture (`src/controls.ts`).
 - **Space** (when focus is on the page body) or CAPTURE PAGE adds a PNG to the in-memory session gallery; pages can be deleted or the session cleared (`src/session.ts`).
-- **Rotate 90°** turns the preview, and the saved page is rotated to match; the crop box drawn over the rotated preview is mapped back to the source frame first (`sourceCrop` in `src/app.ts`).
+- **Rotate 90°** turns the preview, and the saved page is rotated to match; the crop box drawn over the rotated preview is mapped back to the source frame first (`sourceCrop` in `src/geometry.ts`). The desktop app keeps the same rule in `src/frames.py`; both are tested against one fixture, `tests/fixtures/crop_rotation.json`.
 - Full / compressed PDF via jsPDF 2.5.1's UMD build, loaded from cdnjs with a `<script>` tag and read off `window.jspdf`; if that load fails each page is downloaded as an image instead (`src/pdf.ts`).
 
 ## Prerequisites (desktop)
@@ -47,10 +47,11 @@ Your user must be in the `video` group: `sudo usermod -aG video $USER` (log out 
 
 ```bash
 python3 main.py          # desktop app (launch.sh does the same from any cwd)
-npm install && npm run build   # tsc: src/*.ts → dist/ (dist/ is committed)
+npm ci && npm run build       # tsc 5.9.3 (package-lock.json): src/*.ts → dist/ (dist/ is committed)
+npm test                      # the one check: tests/check.sh
 ```
 
-Then open `index.html` through the portal or any static server. `python3 tests/test_pdf.py` checks the small-PDF sizing; for the web side, `tsc -p .` compiling cleanly and producing the committed `dist/` is the check.
+Then open `index.html` through the portal or any static server. `npm test` (`tests/check.sh`) runs the Python tests (PDF sizing, `assemble()` with no UI, frame geometry against the shared fixture, device choice), rebuilds `src/` into a temp folder and fails if it differs from the committed `dist/`, and runs the TypeScript side of the crop fixture (`node --test tests/*.test.mjs`).
 
 ## Workflow for book scanning (desktop)
 
@@ -62,7 +63,7 @@ Then open `index.html` through the portal or any static server. `python3 tests/t
 
 ## Troubleshooting
 
-- **"Could not open CZUR Scanner"** — the desktop app always opens device index 0; unplug other cameras or check `v4l2-ctl --list-devices`.
+- **"Could not open CZUR Scanner"** — the desktop app prints which device it chose and why. Set `[Camera] DEVICE` in `config.ini` to the scanner's `/dev/v4l/by-id/…-video-index0` path (`ls /dev/v4l/by-id`, or `v4l2-ctl --list-devices`).
 - **Black image** — make sure the scanner arm's LEDs are on, then nudge the Brightness slider (settings are re-sent on every change).
 - **Device busy** — close other camera users (Guvcview, Cheese, a browser tab running the web front end).
 

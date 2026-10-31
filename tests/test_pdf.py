@@ -41,5 +41,28 @@ class FitPage(unittest.TestCase):
             self.assertTrue(all(len(b) > 0 for b in out))
 
 
+class Assemble(unittest.TestCase):
+    def test_no_ui_in_the_pdf_module(self):
+        self.assertNotIn("tkinter", sys.modules.get("src.pdf").__dict__)
+        import inspect
+        src = inspect.getsource(pdf)
+        self.assertNotIn("messagebox", src)
+        self.assertNotIn("xdg-open", src)
+
+    def test_empty_session_raises(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(pdf.NoImagesError):
+                pdf.assemble(d)
+
+    def test_returns_the_pdf_and_its_size(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for i in range(2):
+                cv2.imwrite(os.path.join(d, f"scan_{i}.jpg"), noisy_page(200, 100))
+            path, size = pdf.assemble(d, small=True)
+            self.assertTrue(path.endswith(".pdf") and os.path.getsize(path) == size > 0)
+
+
 if __name__ == "__main__":
     unittest.main()

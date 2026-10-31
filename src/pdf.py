@@ -1,35 +1,31 @@
+"""PDF assembly: page fitting and the PDF itself. No UI and no desktop calls --
+main.py tells the user and opens the result."""
 import os
+from datetime import datetime
+
 import cv2
 import img2pdf
-from datetime import datetime
-from tkinter import messagebox
-import subprocess
+
+
+class NoImagesError(Exception):
+    """The session folder holds no JPEG pages."""
+
 
 def assemble(session_dir, small=False):
-    files = [os.path.join(session_dir, f) for f in os.listdir(session_dir) if f.endswith(".jpg")]
-    files.sort()
-
+    """Assemble every .jpg in `session_dir` (name order) into one PDF.
+    Returns (pdf_path, size_bytes). Raises NoImagesError, or whatever
+    img2pdf / the file system raises."""
+    files = sorted(os.path.join(session_dir, f) for f in os.listdir(session_dir) if f.endswith(".jpg"))
     if not files:
-        messagebox.showwarning("No Files", "No JPEG images found in this session folder.")
-        return
+        raise NoImagesError(session_dir)
 
     prefix = "small_assembled_" if small else "assembled_"
     pdf_path = os.path.join(session_dir, f"{prefix}{datetime.now().strftime('%H%M%S')}.pdf")
-    
-    try:
-        if small:
-            data = _prepare_small_data(files)
-        else:
-            data = files
+    data = _prepare_small_data(files) if small else files
+    with open(pdf_path, "wb") as f:
+        f.write(img2pdf.convert(data))
+    return pdf_path, os.path.getsize(pdf_path)
 
-        with open(pdf_path, "wb") as f:
-            f.write(img2pdf.convert(data))
-        
-        final_size_mb = os.path.getsize(pdf_path) / (1024 * 1024)
-        messagebox.showinfo("Success", f"PDF assembled ({final_size_mb:.2f} MB):\n{pdf_path}")
-        subprocess.run(["xdg-open", pdf_path])
-    except Exception as e:
-        messagebox.showerror("Error", f"Could not assemble PDF: {str(e)}")
 
 # Small-PDF budget: lower JPEG quality first, then shrink the page and start again from
 # QUALITY_AFTER_SCALE. MIN_SCALE is the floor: a page that still does not fit there is kept at

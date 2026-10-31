@@ -13,6 +13,6 @@ The README's Philosophy section, pointed at the code. Ecosystem rules live in th
 | **Keep going on errors.** A failed PDF build is a message box; an unreadable JPEG is skipped; if jsPDF cannot load, each page downloads as an image. | `src/pdf.py`, `src/pdf.ts:12` `loadJsPdf` and its `catch` |
 
 ## Where it falls short
+- Two front ends still re-implement the same rules by design (README Philosophy 1); the crop/rotation rule is now checked by one fixture, the PDF budgets are not shared (the browser's jsPDF path has its own).
 - Soft Apps Law 2: neither front end touches the bus (so `display.json` declares no topic).
-- The desktop app always opens V4L2 device 0.
 - The browser session lives in memory: closing the tab loses the scans.

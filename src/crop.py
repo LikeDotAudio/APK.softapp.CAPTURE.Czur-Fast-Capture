@@ -1,4 +1,4 @@
-import cv2
+from . import frames
 
 class CropManager:
     def __init__(self):
@@ -63,16 +63,4 @@ class CropManager:
         self.dragging_handle = None
 
     def apply(self, img):
-        h, w = img.shape[:2]
-        x1 = int(self.coords[0] * w)
-        y1 = int(self.coords[1] * h)
-        x2 = int(self.coords[2] * w)
-        y2 = int(self.crop_coords[3] * h) if hasattr(self, 'crop_coords') else int(self.coords[3] * h)
-        
-        # Fix for accidental attribute name mismatch in plan
-        x1, x2 = max(0, min(x1, w-1)), max(0, min(x2, w-1))
-        y1, y2 = max(0, min(y1, h-1)), max(0, min(y2, h-1))
-        
-        if x2 > x1 and y2 > y1:
-            return img[y1:y2, x1:x2]
-        return img
+        return frames.crop(img, self.coords)

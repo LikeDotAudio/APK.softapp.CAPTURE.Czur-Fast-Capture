@@ -1,9 +1,9 @@
 # Delivery — CAPTURE.Czur-Fast-Capture
 
 ## Build and test
-- Web: `npm install && npm run build` (`tsc`, `src/*.ts` → `dist/`). `dist/` is committed, so serving needs no build — but a `.ts` edit without a rebuild ships stale JavaScript.
+- Web: `npm ci && npm run build` (`tsc` 5.9.3, locked by `package-lock.json`; `src/*.ts` → `dist/`). `dist/` is committed, so serving needs no build; `npm test` fails when `dist/` differs from a fresh build of `src/`.
 - Desktop: no build; needs `python3-opencv python3-pil python3-pil.imagetk python3-img2pdf v4l-utils` and the `video` group.
-- Tests: `python3 tests/test_pdf.py`. No CI in this repo. `.apk.scripts/smoke.py` (root) checks HEAD is on origin and the page answers — see [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
+- Tests: `npm test` (`tests/check.sh`: Python unit tests, the `dist/` freshness check, the TS crop fixture) — the one command to run before a push; there is no CI workflow in this repo, by the root's hand-run-checks rule. `.apk.scripts/smoke.py` (root) checks HEAD is on origin and the page answers — see [SMOKE.md](../%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md).
 
 ## Where it lands
 - **apk.audio** — `https://apk.audio/APK:Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture/index.html`. The APK.audio root's `.github/workflows/ci.yml` uploads the Softapps tree with `PODS/POD.THIN/WEB.Frontend-Assets/.apk.scripts/deploy.py` on a push to the root's `main` (`.py` and `.md` are excluded, so only the web front end ships). This repo reaches it through a submodule bump (`.apk.scripts/deploy_all.py`).
@@ -11,6 +11,19 @@
 - **Desktop** — not packaged; run from a checkout on the scanner's Linux machine.
 
 ## Not automated
-`tsc` before commit; the root submodule bump; node image rebuilds; any browser test of capture or PDF.
+`npm test` before a push; the root submodule bump; node image rebuilds; any browser test of capture or PDF.
 
 Repository: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Capture`
+
+## Releases
+`package.json` `version` is bumped per release, with one line here.
+- **1.1.0** (2026-10-30) — desktop: camera device/mode from `config.ini`, frame geometry in `src/frames.py`, UI-free `assemble()`; web: `src/geometry.ts`; shared crop fixture; `npm test`; `package-lock.json`.
+- **1.0.0** — first version.
+
+## Delivered from the 2026-10-30 audit
+- **One local check instead of CI** — `npm test` → `tests/check.sh`: Python unit tests, `tsc` into a temp folder diffed against the committed `dist/` (exits 1 with the diff when stale — verified by appending a line to `src/geometry.ts`), and the Node fixture test. No workflow added: the monorepo's checks are run by hand before push. Verified: `npm test` → 14 Python tests OK, `dist/ matches src/`, 13 Node tests pass.
+- **UI out of the PDF logic** — `src/pdf.py` no longer imports `tkinter` or calls `xdg-open`: `assemble()` returns `(pdf_path, size)` or raises `NoImagesError`; `src/saving.py` lost `open_session_folder`. `main.py` owns the dialogs and `open_on_desktop()`. Verified: `tests/test_pdf.py` (`Assemble` — no UI in the module, empty session raises, result returned).
+- **Shared crop/rotation fixture** — `tests/fixtures/crop_rotation.json` (3 boxes × 4 rotations) read by `tests/test_frames.py` (Python: `source_crop`, and `capture()` = the source region rotated, pixel for pixel on a labelled frame) and `tests/crop_fixture.test.mjs` (TS: `sourceCrop`, `outputSize` from the new DOM-free `src/geometry.ts`, which `app.ts` now imports). Python crop edges now round like the browser's instead of truncating.
+- **OpenCV stays behind the adapters** — rotate / RGB / fit-to-canvas / crop moved from `main.py` into `src/frames.py`; `main.py` imports no `cv2`. Verified: `grep cv2 main.py` → nothing; `py_compile`; `tests/test_frames.py`.
+- **Capture device and mode are config tunables** — `config.ini` `[Camera] DEVICE` (a `/dev/v4l/by-id/…<serial>…` path or an index), `DEVICE_MATCH` (default `CZUR`), `WIDTH`, `HEIGHT`, `FOURCC`; `resolve_device()` prints its choice and why. Verified: `tests/test_camera.py`. (Not tried against the scanner itself in this session.)
+- **Lockfile and versioning** — `package-lock.json` committed (typescript pinned `5.9.3`, the version the committed `dist/` was verified against), `package.json` 1.1.0, release lines in "Releases" above; `node_modules/` gitignored.

@@ -1,0 +1,237 @@
+{
+  "_comment": "One crop/rotation rule, two implementations. box = the crop drawn over the preview (rotated clockwise by rotation degrees), normalised 0..1; source = the same region in the unrotated camera frame, normalised; output = the saved page size in pixels for a frame of frame.width x frame.height. Read by tests/crop_fixture.test.mjs (src/geometry.ts) and tests/test_frames.py (src/frames.py). Values chosen so every pixel edge is whole.",
+  "frame": {
+    "width": 400,
+    "height": 300
+  },
+  "cases": [
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "rotation": 0,
+      "source": {
+        "x": 0.1,
+        "y": 0.2,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "output": {
+        "width": 200,
+        "height": 120
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "rotation": 90,
+      "source": {
+        "x": 0.2,
+        "y": 0.4,
+        "width": 0.4,
+        "height": 0.5
+      },
+      "output": {
+        "width": 150,
+        "height": 160
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "rotation": 180,
+      "source": {
+        "x": 0.4,
+        "y": 0.4,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "output": {
+        "width": 200,
+        "height": 120
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "width": 0.5,
+        "height": 0.4
+      },
+      "rotation": 270,
+      "source": {
+        "x": 0.4,
+        "y": 0.1,
+        "width": 0.4,
+        "height": 0.5
+      },
+      "output": {
+        "width": 150,
+        "height": 160
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "rotation": 0,
+      "source": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "output": {
+        "width": 400,
+        "height": 300
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "rotation": 90,
+      "source": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "output": {
+        "width": 300,
+        "height": 400
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "rotation": 180,
+      "source": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "output": {
+        "width": 400,
+        "height": 300
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "rotation": 270,
+      "source": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "output": {
+        "width": 300,
+        "height": 400
+      }
+    },
+    {
+      "box": {
+        "x": 0.25,
+        "y": 0.5,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "rotation": 0,
+      "source": {
+        "x": 0.25,
+        "y": 0.5,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "output": {
+        "width": 200,
+        "height": 75
+      }
+    },
+    {
+      "box": {
+        "x": 0.25,
+        "y": 0.5,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "rotation": 90,
+      "source": {
+        "x": 0.5,
+        "y": 0.25,
+        "width": 0.25,
+        "height": 0.5
+      },
+      "output": {
+        "width": 150,
+        "height": 100
+      }
+    },
+    {
+      "box": {
+        "x": 0.25,
+        "y": 0.5,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "rotation": 180,
+      "source": {
+        "x": 0.25,
+        "y": 0.25,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "output": {
+        "width": 200,
+        "height": 75
+      }
+    },
+    {
+      "box": {
+        "x": 0.25,
+        "y": 0.5,
+        "width": 0.5,
+        "height": 0.25
+      },
+      "rotation": 270,
+      "source": {
+        "x": 0.25,
+        "y": 0.25,
+        "width": 0.25,
+        "height": 0.5
+      },
+      "output": {
+        "width": 150,
+        "height": 100
+      }
+    }
+  ]
+}

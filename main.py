@@ -1,16 +1,21 @@
-import cv2
+import subprocess
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
-import os
-from datetime import datetime
 
-# Import modular components
+# Import modular components. Pixels are handled in src/frames.py and
+# src/camera.py; this file is the UI and the desktop (dialogs, xdg-open).
+from src import frames
 from src.camera import CameraManager
 from src.saving import StorageManager
 from src.crop import CropManager
-from src.pdf import assemble
+from src.pdf import NoImagesError, assemble
 from src.control import ControlPanel
+
+
+def open_on_desktop(path):
+    """Hand a file or folder to the desktop's default application."""
+    subprocess.run(["xdg-open", path])
 
 class CzurFastCapture:
     def __init__(self, window):
@@ -46,9 +51,9 @@ class CzurFastCapture:
         self.top_frame.pack(side=tk.TOP, fill=tk.X)
 
         tk.Button(self.top_frame, text="Set Base Directory", command=self.set_base_dir).pack(side=tk.LEFT, padx=10)
-        tk.Button(self.top_frame, text="Open Session Folder", command=self.storage.open_session_folder).pack(side=tk.LEFT, padx=5)
-        tk.Button(self.top_frame, text="ASSEMBLE PDF", command=lambda: assemble(self.storage.session_dir), bg="#4CAF50", fg="white").pack(side=tk.LEFT, padx=5)
-        tk.Button(self.top_frame, text="ASSEMBLE SMALL PDF (<10MB)", command=lambda: assemble(self.storage.session_dir, True), bg="#2196F3", fg="white").pack(side=tk.LEFT, padx=5)
+        tk.Button(self.top_frame, text="Open Session Folder", command=lambda: open_on_desktop(self.storage.session_dir)).pack(side=tk.LEFT, padx=5)
+        tk.Button(self.top_frame, text="ASSEMBLE PDF", command=lambda: self.assemble_pdf(False), bg="#4CAF50", fg="white").pack(side=tk.LEFT, padx=5)
+        tk.Button(self.top_frame, text="ASSEMBLE SMALL PDF (<10MB)", command=lambda: self.assemble_pdf(True), bg="#2196F3", fg="white").pack(side=tk.LEFT, padx=5)
 
         self.lbl_session = tk.Label(self.top_frame, text=f"Session: {self.storage.session_dir}", fg="blue")
         self.lbl_session.pack(side=tk.LEFT, padx=10)
@@ -86,6 +91,18 @@ class CzurFastCapture:
         if self.storage.set_base_dir(directory):
             self.lbl_session.config(text=f"Session: {self.storage.session_dir}")
 
+    def assemble_pdf(self, small):
+        try:
+            pdf_path, size = assemble(self.storage.session_dir, small)
+        except NoImagesError:
+            messagebox.showwarning("No Files", "No JPEG images found in this session folder.")
+            return
+        except Exception as e:
+            messagebox.showerror("Error", f"Could not assemble PDF: {e}")
+            return
+        messagebox.showinfo("Success", f"PDF assembled ({size / (1024 * 1024):.2f} MB):\n{pdf_path}")
+        open_on_desktop(pdf_path)
+
     def rotate(self):
         self.rotation = (self.rotation + 90) % 360
 
@@ -97,14 +114,9 @@ class CzurFastCapture:
     def capture(self):
         ret, frame = self.camera.get_frame()
         if ret:
-            # Apply Rotation
-            if self.rotation == 90: frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
-            elif self.rotation == 180: frame = cv2.rotate(frame, cv2.ROTATE_180)
-            elif self.rotation == 270: frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
+            # Rotate as the preview shows it, then crop
+            cropped = frames.capture(frame, self.rotation, self.crop.coords)
 
-            # Apply Crop
-            cropped = self.crop.apply(frame)
-            
             # Save
             path = self.storage.save_image(cropped)
             print(f"Captured: {path}")
@@ -116,22 +128,13 @@ class CzurFastCapture:
     def update_loop(self):
         ret, frame = self.camera.get_frame()
         if ret:
-            # 1. Process for preview (RGB + Rotation)
-            preview = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            if self.rotation == 90: preview = cv2.rotate(preview, cv2.ROTATE_90_CLOCKWISE)
-            elif self.rotation == 180: preview = cv2.rotate(preview, cv2.ROTATE_180)
-            elif self.rotation == 270: preview = cv2.rotate(preview, cv2.ROTATE_90_COUNTERCLOCKWISE)
-
-            # 2. Resize to Canvas
-            h, w = preview.shape[:2]
+            # 1. Process for preview (RGB + Rotation), 2. fit to the canvas
             cw, ch = self.canvas.winfo_width(), self.canvas.winfo_height()
-            
-            if cw > 1 and ch > 1:
-                scale = min(cw/w, ch/h)
-                nw, nh = int(w*scale), int(h*scale)
-                preview = cv2.resize(preview, (nw, nh))
-                xo, yo = (cw - nw) // 2, (ch - nh) // 2
-                self.preview_info.update({"w": nw, "h": nh, "x_off": xo, "y_off": yo})
+            fitted = frames.fit(frames.rotate(frames.to_rgb(frame), self.rotation), cw, ch)
+
+            if fitted is not None:
+                preview, info = fitted
+                self.preview_info.update(info)
 
                 self.photo = ImageTk.PhotoImage(image=Image.fromarray(preview))
                 self.canvas.delete("all")
