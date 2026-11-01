@@ -2,7 +2,7 @@
   "id": "Czur-Fast-Capture",
   "name": "CZUR Fast Capture Point",
   "icon": "📷",
-  "group": "Capture Point",
+  "group": "Ingest and Capture",
   "subGroup": "Hardware Scanner",
   "kind": "capture_point",
   "class": "capture_point",
