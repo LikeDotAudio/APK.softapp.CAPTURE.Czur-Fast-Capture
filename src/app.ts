@@ -23,6 +23,7 @@ export class CzurFastCaptureApp {
   private selectedResolution: ResolutionOption = PRESET_RESOLUTIONS[0];
 
   constructor() {
+    sdk()?.inheritTheme();   // framed in an OS window: wear the desk's --apk-* tokens
     sdk()?.describe({
       name: "CZUR Fast Capture Point",
       does: "Streams a CZUR scanner (or any webcam), crops and rotates each page as you capture it, and assembles the session into a PDF in the browser.",

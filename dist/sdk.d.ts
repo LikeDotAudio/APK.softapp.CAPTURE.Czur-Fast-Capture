@@ -33,6 +33,7 @@ export interface SoftappSdk {
         subject?: string;
     }): Problem;
     showProblem(p: string | Problem | unknown, opts?: ProblemOpts): HTMLElement | null;
+    inheritTheme(tokens?: string[]): number;
     describe(d: {
         name: string;
         does?: string;

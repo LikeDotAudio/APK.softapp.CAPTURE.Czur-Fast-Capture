@@ -28,6 +28,7 @@ export interface SoftappSdk {
   problem(code: string, opts?: ProblemOpts): Problem;
   explain(err: unknown, opts?: { subject?: string }): Problem;
   showProblem(p: string | Problem | unknown, opts?: ProblemOpts): HTMLElement | null;
+  inheritTheme(tokens?: string[]): number;
   describe(d: { name: string; does?: string; inputs?: Entry[]; outputs?: Entry[]; controls?: Entry[]; problems?: string[] }): unknown;
 }
 
