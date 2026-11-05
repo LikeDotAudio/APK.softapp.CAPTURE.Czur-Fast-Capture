@@ -8,6 +8,7 @@ import { SessionManager } from "./session.js";
 import { PdfAssembler } from "./pdf.js";
 import { PRESET_RESOLUTIONS } from "./types.js";
 import { outputSize, sourceCrop } from "./geometry.js";
+import { cameraProblem, sdk } from "./sdk.js";
 export class CzurFastCaptureApp {
     videoElement;
     overlayCanvas;
@@ -18,6 +19,27 @@ export class CzurFastCaptureApp {
     pdf;
     selectedResolution = PRESET_RESOLUTIONS[0];
     constructor() {
+        sdk()?.describe({
+            name: "CZUR Fast Capture Point",
+            does: "Streams a CZUR scanner (or any webcam), crops and rotates each page as you capture it, and assembles the session into a PDF in the browser.",
+            inputs: [
+                { name: "Camera", from: "the scanner or webcam picked in the camera list (Auto = the browser default)", kind: "video" },
+                { name: "Crop box", from: "drag on the live preview" }
+            ],
+            outputs: [
+                { name: "Session Scans", to: "the gallery drawer: one cropped, rotated PNG per capture (kept in this tab only)" },
+                { name: "PDF", to: "CZUR_Scan_<date>_full.pdf or _compressed.pdf download; page images if jsPDF cannot load", kind: "file" }
+            ],
+            controls: [
+                { name: "Start Stream / Stop", how: "Open or release the camera; changing camera or resolution restarts it" },
+                { name: "CAPTURE PAGE", how: "Click, or press Space, to add the cropped page to the session" },
+                { name: "Brightness, Contrast, Grayscale", how: "Sliders and checkbox; applied to preview and capture" },
+                { name: "Rotate 90 / Reset Crop", how: "Turn the page or put the crop box back to full frame" },
+                { name: "ASSEMBLE PDF / PDF (<10MB)", how: "Download the session as a PNG or JPEG PDF" },
+                { name: "Clear Session, x on a scan", how: "Drop all scans, or one" }
+            ],
+            problems: ["permission_denied", "device_busy", "device_unreachable", "unsupported_browser", "fetch_failed", "bad_input"]
+        });
         this.initElements();
         this.initManagers();
         this.setupUIListeners();
@@ -44,7 +66,15 @@ export class CzurFastCaptureApp {
         if (!cameraSelect)
             return;
         cameraSelect.innerHTML = "<option value=''>Auto Select CZUR Scanner / Webcam</option>";
-        const devices = await this.camera.getDevices();
+        let devices = [];
+        try {
+            devices = await this.camera.getDevices();
+        }
+        catch (err) {
+            const s = sdk();
+            if (s)
+                s.showProblem(cameraProblem(s, err, "camera list"), { onRetry: () => this.populateCameraDevices() });
+        }
         devices.forEach((device, idx) => {
             const opt = document.createElement("option");
             opt.value = device.deviceId;
@@ -140,6 +170,16 @@ export class CzurFastCaptureApp {
                 setLiveness(statusLbl, "unavailable");
             }
         }
+        if (!success) {
+            const s = sdk();
+            const name = cameraSelect?.selectedOptions?.[0]?.textContent || "camera";
+            if (s)
+                s.showProblem(cameraProblem(s, this.camera.lastError, name), { onRetry: () => this.startCamera() });
+        }
+        else if (cameraSelect && cameraSelect.options.length <= 1) {
+            // Labels and ids appear only once a camera is allowed: fill the list now.
+            this.populateCameraDevices();
+        }
     }
     stopCamera() {
         this.camera.stopStream();
@@ -156,7 +196,17 @@ export class CzurFastCaptureApp {
     }
     captureFrame() {
         if (!this.camera.isStreaming()) {
-            alert("Camera stream is not active. Click 'Start Camera Stream' first!");
+            const s = sdk();
+            if (!s) {
+                alert("Camera stream is not active. Click 'Start Camera Stream' first!");
+                return;
+            }
+            s.showProblem("device_unreachable", {
+                subject: "camera stream",
+                detail: "CAPTURE PAGE was pressed with no live stream",
+                fix: ["Click Start Stream (top right) and wait for the badge to read ONLINE, then capture."],
+                onRetry: () => this.startCamera()
+            });
             return;
         }
         const videoW = this.videoElement.videoWidth;

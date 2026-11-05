@@ -5,6 +5,8 @@ export class CameraManager {
     videoElement;
     currentStream = null;
     selectedDeviceId = null;
+    /** Why the last startStream() failed (the fallback's error), for the problem card. */
+    lastError = null;
     constructor(videoElement) {
         this.videoElement = videoElement;
     }
@@ -17,6 +19,7 @@ export class CameraManager {
     }
     async startStream(deviceId, resolution) {
         this.stopStream();
+        this.lastError = null;
         if (deviceId) {
             this.selectedDeviceId = deviceId;
         }
@@ -47,6 +50,7 @@ export class CameraManager {
             }
             catch (fallbackErr) {
                 console.error("Camera access failed completely:", fallbackErr);
+                this.lastError = fallbackErr;
                 return false;
             }
         }

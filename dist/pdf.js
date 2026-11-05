@@ -1,6 +1,7 @@
 /**
  * CZUR Fast Capture Point — Client-Side PDF Assembler
  */
+import { sdk } from "./sdk.js";
 /** jsPDF ships a UMD build: as a classic script it sets `window.jspdf`; imported as an ES
  * module it exports nothing. So it is loaded with a <script> tag, once, and read off window. */
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
@@ -29,7 +30,16 @@ export class PdfAssembler {
      */
     async assemblePdf(items, compress = false) {
         if (items.length === 0) {
-            alert("No scanned images in session to assemble!");
+            const s = sdk();
+            if (!s) {
+                alert("No scanned images in session to assemble!");
+                return;
+            }
+            s.showProblem("bad_input", {
+                subject: "PDF",
+                detail: "the session has no captured page yet",
+                fix: ["Capture at least one page (Space or CAPTURE PAGE), then assemble the PDF."]
+            });
             return;
         }
         try {
@@ -59,6 +69,13 @@ export class PdfAssembler {
         }
         catch (err) {
             console.warn("jsPDF unavailable, downloading each page as an image instead", err);
+            const s = sdk();
+            if (s) {
+                const p = s.explain(err, { subject: "jsPDF" });
+                p.fix = ["Your pages were downloaded one by one as images instead; nothing is lost.",
+                    "For a single PDF, reconnect this machine to the internet (jsPDF loads from cdnjs) and click ASSEMBLE PDF again."].concat(p.fix);
+                s.showProblem(p);
+            }
             this.generateCanvasPdfFallback(items, compress);
         }
     }
