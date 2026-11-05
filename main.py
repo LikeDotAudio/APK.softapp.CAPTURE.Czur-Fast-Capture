@@ -1,3 +1,12 @@
+# CAPTURE.Czur-Fast-Capture — the desktop capture app. Run as a script, a common
+# mistake (opencv-python, img2pdf, pillow or tkinter not installed, no desktop
+# to open on) prints apkaudio_contracts.problems' problem_text with its fix and
+# exits 1, not a traceback: cli_problems.install() is set before the imports
+# that might fail (ROAD-3522).
+if __name__ == "__main__":
+    import cli_problems
+    cli_problems.install()
+
 import subprocess
 import tkinter as tk
 from tkinter import filedialog, messagebox
