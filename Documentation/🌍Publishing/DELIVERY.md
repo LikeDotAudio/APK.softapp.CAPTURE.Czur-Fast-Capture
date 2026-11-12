@@ -15,6 +15,15 @@
 
 Repository: `https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Capture`
 
+## Delivered 2026-11-11 – 2026-11-12
+
+From this repository's own commits (the commit message is the record):
+
+- vendor: apk-contracts web bundle refreshed from contracts/generated/web (report.ts: LogLine + ProblemRecord, System/Problems family) (`9afb4cb`)
+- vendor/apk-softapp: re-vendored — every problem card is reported through the SDK (ROAD-3695 step 2) (`94a35dc`)
+- vendor: apk-contracts web bundle refreshed from contracts/generated/web (five report codes, ROAD-3695; unit-gate, ROAD-3684) (`5b5cd09`)
+- re-vendor apk-contracts web bundle: contracts 2.4.0 retires APK.audio/Tests/{suite} (ROAD-3729) (`38fe3f4`)
+
 ## Releases
 `package.json` `version` is bumped per release, with one line here.
 - **1.1.0** (2026-10-30) — accent and liveness badges from the contract tokens; desktop: camera device/mode from `config.ini`, frame geometry in `src/frames.py`, UI-free `assemble()`; web: `src/geometry.ts`; shared crop fixture; `npm test`; `package-lock.json`.
