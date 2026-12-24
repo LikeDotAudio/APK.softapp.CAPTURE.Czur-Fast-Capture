@@ -8,5 +8,6 @@ How to use it and how it is built.
 | Page | What |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture — CAPTURE.Czur-Fast-Capture |
+| [INTERFACES.md](INTERFACES.md) | APK.softapp.CAPTURE.Czur-Fast-Capture — interfaces and deployment |
 | [SMOKE.md](SMOKE.md) | Smoke test — CAPTURE.Czur-Fast-Capture |
 <!-- /wiki:index -->
