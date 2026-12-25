@@ -7,7 +7,7 @@ You capture book and document pages with a CZUR scanner or a webcam. There are t
 
 ![Web capture point with no camera](../%F0%9F%93%B8Shots/web-capture.png)
 
-*The web page before a camera is started. The status badge reads OFFLINE.*
+*The web page before you start a camera. The status badge reads OFFLINE.*
 
 ## Before you start
 * For the web page, use a current Chrome or Edge browser on `https` or `localhost`.
