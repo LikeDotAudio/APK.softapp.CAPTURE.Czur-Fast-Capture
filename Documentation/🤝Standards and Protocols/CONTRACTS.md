@@ -51,3 +51,20 @@ The desktop program prints catalogue problems and exits 1. The mapping of errors
 ## Manifest
 `display.json` declares `id` `Czur-Fast-Capture`, group `Ingest & Capture`, sub-group `Capture Tools` and no `topic` (`display.json:2`).
 The OS display `CZUR Fast Capture` also names this folder as its `launcher` (`OS/CZUR Fast Capture/display.json:10`).
+
+## Web capture page
+* Camera: `getUserMedia` with `deviceId` exact and `width`/`height` ideal, then plain video if that fails (`src/camera.ts:37`). Presets are 4160x3120, 3840x2160, 1920x1080 and 1280x720 (`src/types.ts:39`).
+* Web image controls: brightness 50 to 180, contrast 50 to 200 (both default 100) and a grayscale tick (`index.html:430`). They differ from the desktop camera controls.
+* A session item holds `id`, `timestamp`, `dataUrl`, `width`, `height` and `rotation` (`src/types.ts:24`). It is not stored after the page closes.
+* jsPDF is reached through `window.jspdf` (`src/pdf.ts:20`); the softapp SDK is `window.APKSoftapp` (`src/sdk.ts:35`).
+* The page links `/APK:OS/vendor/apk-contracts/apk-tokens.css` (`index.html:8`), an old folder name.
+
+## Commands
+* `launch.sh` runs `python3 main.py`.
+* `npm run watch` runs `tsc --watch`. TypeScript builds ES2022 ESNext modules from `src/` to `dist/` (`tsconfig.json`).
+
+## Audit coverage
+Read: `config.ini`, `display.json`, `launch.sh`, `tsconfig.json`, `.gitignore`, `package.json`, `tests/check.sh`.
+Read in part (searched for configuration, files, events, controls and external calls): `main.py`, `cli_problems.py`, `src/*.py`, `src/*.ts`, `index.html`.
+Not read: `README.md`, `tests/test_*.py`, `tests/crop_fixture.test.mjs`, `tests/fixtures/crop_rotation.json`, `package-lock.json`. `dist/` is build output and `vendor/` is vendored code.
+
