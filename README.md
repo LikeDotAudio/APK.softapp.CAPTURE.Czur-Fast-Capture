@@ -9,7 +9,7 @@ A page-at-a-time capture tool for the **CZUR Shine 1300A3 Pro** and other CZUR (
 
 ## 🧩 Architectural Role
 * **Family**: CAPTURE
-* **Category**: Capture Point — hardware scanner (`display.json`: group `Capture Point`, subGroup `Hardware Scanner`)
+* **Category**: Capture Point — hardware scanner (`display.json`: group `Ingest & Capture`, subGroup `Capture Tools`)
 * **Pipeline Stage**: capture (first step: paper → image files / PDF)
 * **Web Portal Entry**: `APK:Softapps/CAPTURE/CAPTURE.Czur-Fast-Capture/index.html`
 * **Remote Repository**: https://github.com/LikeDotAudio/APK.softapp.CAPTURE.Czur-Fast-Capture
@@ -82,6 +82,12 @@ Plans live in `APK:Documentation/🛣Roadmap/roadmap.htm`.
 
 ## 📚 Documentation
 The wiki — principles, architecture, delivery — starts at [Documentation/README.md](Documentation/README.md).
+
+## Manual and references
+* [User manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md)
+* [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md)
+* [Character of the code](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md)
+* [Development ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
 
 <!-- wiki:smoke -->
 **Smoke test** — ✅ PASS 3/3 since 2026-11-12 00:15 EST — [results](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/SMOKE.md)

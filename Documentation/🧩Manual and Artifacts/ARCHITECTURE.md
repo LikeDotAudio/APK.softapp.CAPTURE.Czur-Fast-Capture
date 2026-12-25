@@ -3,7 +3,7 @@
 ## Use
 **Desktop:** `python3 main.py` (or `./launch.sh`). Frame the page with the four crop corners, tune Brightness / Contrast / Sharpness / Focus, press **Space** per page; JPEGs land in `~/Pictures/czur/<YYYY-MM-DD>/`. **ASSEMBLE PDF** (lossless, `img2pdf`) or **ASSEMBLE SMALL PDF (<10MB)**.
 
-**Browser:** open `index.html` (Launch Pad: **CZUR Fast Capture Point**, group `Capture Point`). **Start Camera Stream**, pick camera and resolution, drag the crop box, **Space** or CAPTURE PAGE; **Full PDF** / **Compressed PDF** download the session.
+**Browser:** open `index.html` (Launch Pad: **CZUR Fast Capture Point**, group `Ingest & Capture`). **Start Stream**, pick camera and resolution, drag the crop box, **Space** or CAPTURE PAGE; **ASSEMBLE PDF** / **PDF (<10MB)** download the session.
 
 ## Desktop internals (`main.py`, `src/*.py`)
 | File | Role |
@@ -27,6 +27,9 @@
 | `src/controls.ts` | Brightness, contrast, grayscale as CSS filters; rotation 0/90/180/270. |
 | `src/session.ts` | In-memory list of captures. |
 | `src/pdf.ts` | `PdfAssembler`: loads jsPDF 2.5.1's UMD build from cdnjs by `<script>` tag (`window.jspdf`), one page per capture; per-image download fallback. |
+| `src/sdk.ts` | The optional shared softapp client: problem cards, theme, `describe()`, and the camera error to step mapping. |
+| `cli_problems.py` | Desktop: turns common command line mistakes into catalogue problem text, exit 1. |
+| `vendor/` | Copies of `apk-contracts` and `apk-softapp`, loaded by `index.html`. |
 | `index.html` | Page and styles; `<script type="module" src="./dist/app.js">`. |
 
 ## Tests
